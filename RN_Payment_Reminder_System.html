@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>R/N Payment Reminder System</title>
+<style>
+:root{--blue:#164e9b;--navy:#102f59;--bg:#f3f6fb;--green:#16834a;--red:#c0392b;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,"Noto Sans Devanagari",sans-serif;background:var(--bg);color:#172033}
+header{background:linear-gradient(120deg,var(--navy),#2366b5);color:white;padding:22px 16px}
+.wrap{max-width:1100px;margin:auto}header h1{margin:0;font-size:24px}header p{margin:7px 0 0;color:#dbeafe}
+main{max-width:1100px;margin:18px auto;padding:0 14px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.card,.panel{background:white;border-radius:13px;padding:16px;box-shadow:0 3px 14px #142c4a12}
+.card small{color:var(--muted)}.amount{font-size:24px;font-weight:700;margin-top:8px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+button,.btn{border:0;border-radius:8px;padding:10px 13px;background:var(--blue);color:white;font-weight:600;cursor:pointer}
+button.secondary{background:#e7eef8;color:#183b69}button.danger{background:#b83232}button.green{background:#16834a}
+.tab.active{background:var(--navy);color:white}
+.panel{margin-bottom:15px}.panel h2{font-size:18px;margin:0 0 13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+label{display:block;font-size:13px;color:#475569;margin-bottom:5px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;background:white}
+.full{grid-column:1/-1}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid #e5eaf1;font-size:14px}
+th{background:#f7f9fc;color:#475569} .tablewrap{overflow:auto}
+.badge{padding:4px 7px;border-radius:20px;font-size:12px;background:#eaf1fb;color:#164e9b}
+.empty{text-align:center;color:var(--muted);padding:25px}
+.note{background:#fff8e6;border:1px solid #f4d58a;border-radius:10px;padding:12px;font-size:13px;line-height:1.5}
+.hidden{display:none!important}.muted{color:var(--muted);font-size:13px}
+@media(max-width:650px){.cards{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.full{grid-column:auto}header h1{font-size:20px}.amount{font-size:21px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>R/N PAYMENT REMINDER SYSTEM</h1><p>Customer & Vendor Payment Manager</p></div></header>
+<main>
+<section class="cards">
+ <div class="card"><small>Customer से लेना है</small><div class="amount" id="receivable">₹0</div></div>
+ <div class="card"><small>Vendor को देना है</small><div class="amount" id="payable">₹0</div></div>
+ <div class="card"><small>कुल संपर्क</small><div class="amount" id="contacts">0</div></div>
+</section>
+<div class="tabs">
+ <button class="tab active" data-tab="add">नया रिकॉर्ड</button>
+ <button class="tab secondary" data-tab="list">सभी रिकॉर्ड</button>
+ <button class="tab secondary" data-tab="backup">Backup / Restore</button>
+</div>
+
+<section id="add" class="panel">
+ <h2>नया Customer / Vendor जोड़ें</h2>
+ <form id="entryForm">
+  <div class="grid">
+   <div><label>किसका रिकॉर्ड?</label><select id="type"><option value="customer">Customer (पैसा लेना है)</option><option value="vendor">Vendor (पैसा देना है)</option></select></div>
+   <div><label>नाम *</label><input id="name" required placeholder="पूरा नाम"></div>
+   <div><label>मोबाइल नंबर *</label><input id="phone" required inputmode="numeric" placeholder="10 अंकों का नंबर"></div>
+   <div><label>कुल रकम (₹) *</label><input id="amount" required type="number" min="1" step="0.01" placeholder="जैसे 1500"></div>
+   <div><label>पेमेंट की आखिरी तारीख</label><input id="due" type="date"></div>
+   <div><label>काम / विवरण</label><input id="work" placeholder="जैसे PAN Card, Form, Print"></div>
+   <div class="full"><label>नोट (वैकल्पिक)</label><textarea id="note" rows="2" placeholder="कोई अतिरिक्त जानकारी"></textarea></div>
+  </div>
+  <div class="actions"><button type="submit">रिकॉर्ड सेव करें</button><button type="reset" class="secondary">फॉर्म साफ करें</button></div>
+ </form>
+</section>
+
+<section id="list" class="panel hidden">
+ <h2>सभी Payment Records</h2>
+ <div class="grid" style="margin-bottom:12px">
+  <div><label>खोजें</label><input id="search" placeholder="नाम या मोबाइल नंबर"></div>
+  <div><label>फिल्टर</label><select id="filter"><option value="all">सभी</option><option value="customer">Customer</option><option value="vendor">Vendor</option><option value="due">बकाया रकम</option></select></div>
+ </div>
+ <div class="tablewrap"><table><thead><tr><th>नाम / प्रकार</th><th>मोबाइल</th><th>कुल रकम</th><th>बाकी</th><th>तारीख</th><th>काम</th><th>कार्रवाई</th></tr></thead><tbody id="rows"></tbody></table></div>
+ <p class="muted">WhatsApp बटन दबाने पर मैसेज खुलेगा। भेजने से पहले WhatsApp में जाँचकर Send करें।</p>
+</section>
+
+<section id="backup" class="panel hidden">
+ <h2>डेटा Backup और Restore</h2>
+ <p>अपना रिकॉर्ड सुरक्षित रखने के लिए समय-समय पर JSON Backup डाउनलोड करें।</p>
+ <div class="actions"><button id="export">Backup डाउनलोड करें</button><label class="btn" style="display:inline-block">Backup Restore करें<input id="restore" type="file" accept=".json,application/json" style="display:none"></label></div>
+ <p class="muted">Restore करने पर मौजूदा रिकॉर्ड बदलकर Backup के रिकॉर्ड आ जाएंगे।</p>
+ <div class="note">महत्वपूर्ण: यह शुरुआती वर्जन डेटा इसी ब्राउज़र और डिवाइस में सेव करता है। Browser data clear करने या दूसरा फोन/कंप्यूटर इस्तेमाल करने पर रिकॉर्ड अपने आप सिंक नहीं होंगे। Backup नियमित डाउनलोड करें।</div>
+</section>
+<div class="note">WhatsApp संदेश आपके चुने हुए नंबर पर wa.me लिंक से खुलेगा। WhatsApp API या अपने-आप संदेश भेजने की सुविधा इसमें शामिल नहीं है। किसी को संदेश भेजने से पहले उसकी सहमति लें।</div>
+</main>
+<script>
+const KEY='rn_payment_manager_v1';
+let records=[];
+try{records=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(records))records=[]}catch(e){records=[]}
+const $=id=>document.getElementById(id);
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+function save(){localStorage.setItem(KEY,JSON.stringify(records));render()}
+function render(){
+ const customers=records.filter(r=>r.type==='customer').reduce((s,r)=>s+r.balance,0);
+ const vendors=records.filter(r=>r.type==='vendor').reduce((s,r)=>s+r.balance,0);
+ $('receivable').textContent=money(customers);$('payable').textContent=money(vendors);$('contacts').textContent=records.length;
+ const q=$('search').value.trim().toLowerCase(),f=$('filter').value;
+ const list=records.filter(r=>(!q||r.name.toLowerCase().includes(q)||r.phone.includes(q))&&(f==='all'||r.type===f||(f==='due'&&r.balance>0)));
+ $('rows').innerHTML=list.length?list.map(r=>`<tr>
+ <td><b>${esc(r.name)}</b><br><span class="badge">${r.type==='customer'?'Customer':'Vendor'}</span></td>
+ <td>${esc(r.phone)}</td><td>${money(r.amount)}</td><td><b>${money(r.balance)}</b></td>
+ <td>${r.due||'—'}</td><td>${esc(r.work||'—')}</td>
+ <td><div class="actions" style="margin:0"><button class="green" onclick="whatsapp('${r.id}')">WhatsApp</button><button class="secondary" onclick="payment('${r.id}')">Payment</button><button class="danger" onclick="removeRecord('${r.id}')">Delete</button></div></td></tr>`).join(''):'<tr><td colspan="7" class="empty">अभी कोई रिकॉर्ड नहीं है।</td></tr>';
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('entryForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const phone=$('phone').value.replace(/\D/g,'');
+ if(phone.length!==10){alert('कृपया 10 अंकों का भारतीय मोबाइल नंबर डालें।');return}
+ const amount=Number($('amount').value);
+ if(!Number.isFinite(amount)||amount<=0){alert('सही रकम डालें।');return}
+ records.unshift({id:Date.now().toString(),type:$('type').value,name:$('name').value.trim(),phone,amount,balance:amount,due:$('due').value,work:$('work').value.trim(),note:$('note').value.trim(),created:new Date().toISOString()});
+ save();e.target.reset();alert('रिकॉर्ड सेव हो गया।');showTab('list');
+});
+function whatsapp(id){
+ const r=records.find(x=>x.id===id);if(!r)return;
+ const direction=r.type==='customer'?'आपको R/N Internet Cafe को पेमेंट करना बाकी है।':'हमें आपको पेमेंट करना बाकी है।';
+ const msg=`नमस्ते ${r.name} जी,\n${direction}\nकाम: ${r.work||'—'}\nबाकी रकम: ${money(r.balance)}${r.due?'\nपेमेंट की तारीख: '+r.due:''}\nकृपया पेमेंट के बारे में जवाब दें।\nधन्यवाद,\nR/N Internet Cafe`;
+ window.open('https://wa.me/91'+r.phone+'?text='+encodeURIComponent(msg),'_blank');
+}
+function payment(id){
+ const r=records.find(x=>x.id===id);if(!r)return;
+ const val=prompt(`कितना पेमेंट ${r.type==='customer'?'मिला':'किया'}? बाकी: ${money(r.balance)}`);
+ if(val===null)return;const n=Number(val);
+ if(!Number.isFinite(n)||n<=0||n>r.balance){alert('रकम सही डालें और बाकी रकम से ज्यादा न हो।');return}
+ r.balance=Math.max(0,Number((r.balance-n).toFixed(2)));r.updated=new Date().toISOString();save();
+}
+function removeRecord(id){if(confirm('क्या आप यह रिकॉर्ड हटाना चाहते हैं?')){records=records.filter(r=>r.id!==id);save()}}
+window.whatsapp=whatsapp;window.payment=payment;window.removeRecord=removeRecord;
+function showTab(tab){document.querySelectorAll('main section[id]').forEach(s=>s.classList.toggle('hidden',s.id!==tab));document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.classList.toggle('secondary',b.dataset.tab!==tab)})}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+$('search').addEventListener('input',render);$('filter').addEventListener('change',render);
+$('export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(records,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='RN-Payment-Backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)});
+$('restore').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data)||!data.every(r=>r.id&&r.name&&r.phone&&Number.isFinite(Number(r.balance))))throw Error();if(confirm('मौजूदा रिकॉर्ड बदल जाएंगे। जारी रखें?')){records=data;save();alert('Backup restore हो गया।')}}catch(err){alert('यह सही R/N Backup फाइल नहीं है।')}e.target.value=''});
+render();
+</script>
+</body>
+</html>
